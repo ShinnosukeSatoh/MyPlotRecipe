@@ -7,6 +7,9 @@ import matplotlib.colors as mplC
 import matplotlib.patches as patches
 from matplotlib.ticker import LogLocator
 
+from . import UniversalColor
+from .panel_labels import make_panel_labels
+
 import numpy as np
 from datetime import datetime
 
@@ -276,7 +279,7 @@ class ShareXaxis():
                 ax = self.ax
             else:
                 ax = self.ax[ax_idx]
-                self.set_panelname(ax_idx, panelname_bkg)
+                self._set_panelname(ax_idx, panelname_bkg)
 
             _yaxis(ax)
 
@@ -371,15 +374,19 @@ class ShareXaxis():
 
             self.fig.align_ylabels(self.ax[:, 0])
 
-            self.set_panelname(ax_idx, panelname_bkg)
+            self._set_panelname(ax_idx, panelname_bkg)
 
         return None
 
     # Globaly used
-    def initialize(self,
-                   panel_beginwith=None,
-                   panelname_position='left',
-                   panelname_size_scale=1.0):
+    def initialize(
+            self,
+            panel_beginwith=None,
+            panelname_position='left',
+            panelname_size_scale=1.0,
+            panel_order='col',
+            panel_style=None
+    ):
         fig, ax = plt.subplots(
             self.nrows,
             self.ncols,
@@ -391,44 +398,12 @@ class ShareXaxis():
 
         fig.tight_layout()
 
-        self.panelname = [' a ', ' b ', ' c ', ' d ',
-                          ' e ', ' f ', ' g ', ' h ', ' i ', ' j ', ' k ']
-        if panel_beginwith == 'b':
-            self.panelname = [' b ', ' c ', ' d ', ' e ',
-                              ' f ', ' g ', ' h ', ' i ', ' j ', ' k ', ' l ']
-        elif panel_beginwith == 'c':
-            self.panelname = [' c ', ' d ', ' e ', ' f ',
-                              ' g ', ' h ', ' i ', ' j ', ' k ', ' l ', ' m ']
-        elif panel_beginwith == 'd':
-            self.panelname = [' d ', ' e ', ' f ', ' g ',
-                              ' h ', ' i ', ' j ', ' k ', ' l ', ' m ', ' o ']
-        elif panel_beginwith == 'e':
-            self.panelname = [' e ', ' f ', ' g ', ' h ',
-                              ' i ', ' j ', ' k ', ' l ', ' m ', ' o ', ' p ']
-        elif panel_beginwith == 'A':
-            self.panelname = [' A ', ' B ', ' C ', ' D ',
-                              ' E ', ' F ', ' G ', ' H ', ' I ', ' J ', ' K ']
-        elif panel_beginwith == 'B':
-            self.panelname = [' B ', ' C ', ' D ', ' E ',
-                              ' F ', ' G ', ' H ', ' I ', ' J ', ' K ', ' L ']
-        elif panel_beginwith == 'C':
-            self.panelname = [' C ', ' D ', ' E ', ' F ',
-                              ' G ', ' H ', ' I ', ' J ', ' K ', ' L ', ' M ']
-        elif panel_beginwith == 'D':
-            self.panelname = [' D ', ' E ', ' F ', ' G ',
-                              ' H ', ' I ', ' J ', ' K ', ' L ', ' M ', ' O ']
-        elif panel_beginwith == 'E':
-            self.panelname = [' E ', ' F ', ' G ', ' H ',
-                              ' I ', ' J ', ' K ', ' L ', ' M ', ' O ', ' P ']
-        elif panel_beginwith == 'i':
-            self.panelname = [' i ', ' ii ', ' iii ', ' iv ', ' v ',
-                              ' vi ', ' vii ', ' viii ', ' ix ', ' x ', ' xi ']
-        elif panel_beginwith == 'ii':
-            self.panelname = [' ii ', ' iii ', ' iv ', ' v ',
-                              ' vi ', ' vii ', ' viii ', ' ix ', ' x ', ' xi ', 'xii']
-        elif panel_beginwith == '1':
-            self.panelname = [' 1 ', ' 2 ', ' 3 ', ' 4 ',
-                              ' 5 ', ' 6 ', ' 7 ', ' 8 ', ' 9 ', ' 10 ', ' 11 ']
+        self.panelname = make_panel_labels(
+            panel_beginwith,
+            n=12,
+            style=panel_style
+        )
+        self.panel_order = panel_order   # 'col': 上から下 / 'row': 左から右
 
         self.panelname_xposition = panelname_position
         self.panelname_fontsize = self.fontsize*0.9*panelname_size_scale
@@ -490,7 +465,7 @@ class ShareXaxis():
         return None
 
     # Locally used
-    def set_panelname(self, ax_idx=0, background='k', coef=1.0):
+    def _set_panelname(self, ax_idx=0, background='k', coef=1.0):
 
         a = 1
         if self.panelname_xposition == 'right':
@@ -510,6 +485,12 @@ class ShareXaxis():
                 self.draw_panel_name(ax, panelname, a, background)
 
         return None
+
+    # Locally used for panel names
+    def _panel_index(self, r, c):
+        if self.panel_order == 'col':
+            return self.nrows * c + r   # 上から下
+        return self.ncols * r + c       # 左から右
 
     # Locally used
     def plot_xaxis(self, fig, ax, label, labelcolor, min, max, ticks, ticklabels, minor_num, xscale):
@@ -690,6 +671,35 @@ class ShareXaxis():
         return 0
 
     # Globally used
+    def plot(
+            self,
+            ax,
+            x,
+            y,
+            color,
+            label=None,
+            overlay=None,
+            overlay_width_ratio=0.75,
+            zorder=1.0,
+            **kwargs
+    ):
+        """
+        重ね線つきでプロットする。
+        overlay: 重ねる線の書式のdict。例: dict(color=UC.brown, alpha=0.2, linestyle=(0, (4, 4)))
+                 Noneなら普通の1本線。
+        """
+        line, = ax.plot(x, y, color=color, label=label,
+                        zorder=zorder, **kwargs)
+        if overlay is not None:
+            ov = dict(overlay)
+            ov.setdefault('zorder', zorder + 0.01)
+            if 'linewidth' not in ov and 'lw' not in ov:
+                ov['linewidth'] = line.get_linewidth() * overlay_width_ratio
+            line2, = ax.plot(x, y, label='_nolegend_', **ov)
+            line._cud_overlay = line2   # 凡例でペアにするための紐づけ
+        return line
+
+    # Globally used
     def legend(
             self,
             ax_idx,
@@ -734,6 +744,13 @@ class ShareXaxis():
         else:
             ax = ax_idx
 
+        if handles is None:
+            handles, auto_labels = ax.get_legend_handles_labels()
+            if labels is None:
+                labels = auto_labels
+        handles = [(h, h._cud_overlay) if hasattr(h, '_cud_overlay') else h
+                   for h in handles]
+
         legend = ax.legend(
             handles=handles,
             labels=labels,
@@ -758,8 +775,11 @@ class ShareXaxis():
 
         # get plot colors
         if textcolor is True:
-            for line, text in zip(legend.get_lines(), legend.get_texts()):
-                text.set_color(line.get_color())
+            lh = getattr(legend, 'legend_handles',
+                         None) or legend.legendHandles
+            for h, text in zip(lh, legend.get_texts()):
+                if hasattr(h, 'get_color'):
+                    text.set_color(h.get_color())
         elif textcolor is False:
             None
         else:
