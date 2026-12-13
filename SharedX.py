@@ -258,7 +258,8 @@ class ShareXaxis():
             ax.set_ylim(min, max)
             if ticks is not None:
                 ax.set_yticks(ticks)
-                ax.set_yticklabels(ticklabels, fontsize=self.fontsize)
+                if ticklabels is not None:
+                    ax.set_yticklabels(ticklabels, fontsize=self.fontsize)
                 if yscale == 'linear':
                     ax.yaxis.set_minor_locator(
                         ptick.AutoMinorLocator(minor_num))
@@ -510,9 +511,10 @@ class ShareXaxis():
                     ax0.tick_params(axis='x', labelbottom=False)  # ラベルを消す
             if ticks is not None:
                 ax0.set_xticks(ticks)
-                ax0.set_xticklabels(ticklabels,
-                                    fontsize=self.fontsize,
-                                    linespacing=1.1)
+                if ticklabels is not None:
+                    ax0.set_xticklabels(ticklabels,
+                                        fontsize=self.fontsize,
+                                        linespacing=1.1)
                 if xscale == 'linear':
                     if minor_num == None:
                         ax0.minorticks_off()
