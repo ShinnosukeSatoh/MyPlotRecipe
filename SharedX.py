@@ -297,8 +297,8 @@ class ShareXaxis():
 
             if adjust:
                 if ticks is not None:
-                    self.yadjust(ax, np.min(ticklabels),
-                                 np.max(ticklabels), yscale)
+                    self.yadjust(ax, np.min(ticks),
+                                 np.max(ticks), yscale)
                 else:
                     self.yadjust(ax, min, max, yscale)
 
@@ -364,10 +364,10 @@ class ShareXaxis():
                         adjust = False
 
                 if adjust:
-                    self.yadjust(ax, np.min(ticklabels),
-                                 np.max(ticklabels), yscale)
-                    self.yadjust(ax2, np.min(ticklabels),
-                                 np.max(ticklabels), yscale)
+                    self.yadjust(ax, np.min(ticks),
+                                 np.max(ticks), yscale)
+                    self.yadjust(ax2, np.min(ticks),
+                                 np.max(ticks), yscale)
 
                 self.fig.tight_layout()
                 self.fig.subplots_adjust(hspace=self.hspace)
